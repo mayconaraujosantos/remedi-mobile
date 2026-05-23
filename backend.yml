@@ -1,0 +1,1538 @@
+openapi: 3.0.3
+info:
+  title: Reminder Organizer Medication API
+  description: API para gerenciamento de prescrições, eventos de dose, lembretes e adesão
+  version: 1.0.1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
+      additionalProperties: false
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        per_page:
+          type: integer
+          minimum: 1
+        total:
+          type: integer
+          minimum: 0
+        total_pages:
+          type: integer
+          minimum: 0
+        has_next:
+          type: boolean
+        has_prev:
+          type: boolean
+      required:
+        - page
+        - per_page
+        - total
+        - total_pages
+        - has_next
+        - has_prev
+      additionalProperties: false
+    AuthTokensResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+          description: Seconds until expiry
+      required:
+        - accessToken
+        - refreshToken
+        - expiresIn
+      additionalProperties: false
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        timezone:
+          type: string
+        locale:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - fullName
+        - email
+        - timezone
+        - locale
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    UserDevice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        platform:
+          type: string
+          enum:
+            - ios
+            - android
+        pushToken:
+          type: string
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - platform
+        - pushToken
+        - isActive
+        - createdAt
+      additionalProperties: false
+    DoseEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        prescriptionId:
+          type: string
+          format: uuid
+        scheduledAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - PENDING
+            - NOTIFIED
+            - TAKEN
+            - SKIPPED
+            - MISSED
+            - SNOOZED
+        takenAt:
+          type: string
+          format: date-time
+          nullable: true
+        skippedAt:
+          type: string
+          format: date-time
+          nullable: true
+        notifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+        snoozedTo:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - prescriptionId
+        - scheduledAt
+        - status
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    AdherenceSummary:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        prescriptionId:
+          type: string
+          format: uuid
+        total:
+          type: integer
+        took:
+          type: integer
+        skipped:
+          type: integer
+        missed:
+          type: integer
+        adherenceRate:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: took / (took + skipped + missed), rounded to 4 decimal places
+      required:
+        - from
+        - to
+        - total
+        - took
+        - skipped
+        - missed
+        - adherenceRate
+      additionalProperties: false
+    AdherenceLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        prescriptionId:
+          type: string
+          format: uuid
+        prescriptionName:
+          type: string
+        scheduledAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - PENDING
+            - NOTIFIED
+            - TAKEN
+            - SKIPPED
+            - MISSED
+            - SNOOZED
+        takenAt:
+          type: string
+          format: date-time
+          nullable: true
+        skippedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - prescriptionId
+        - scheduledAt
+        - status
+        - createdAt
+      additionalProperties: false
+    BatchResponse:
+      type: object
+      properties:
+        processed:
+          type: integer
+        succeeded:
+          type: integer
+        failed:
+          type: integer
+        results:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              status:
+                type: string
+                enum:
+                  - success
+                  - not_found
+                  - conflict
+              error:
+                type: string
+            required:
+              - id
+              - status
+            additionalProperties: false
+      required:
+        - processed
+        - succeeded
+        - failed
+        - results
+      additionalProperties: false
+    CaregiverInvite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patientId:
+          type: string
+          format: uuid
+        inviteeEmail:
+          type: string
+          format: email
+        inviteeFullName:
+          type: string
+        permission:
+          type: string
+          enum:
+            - view
+            - manage
+        status:
+          type: string
+          enum:
+            - pending
+            - accepted
+            - expired
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - patientId
+        - inviteeEmail
+        - inviteeFullName
+        - permission
+        - status
+        - expiresAt
+        - createdAt
+      additionalProperties: false
+    CaregiverLink:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        patientId:
+          type: string
+          format: uuid
+        caregiverId:
+          type: string
+          format: uuid
+        permission:
+          type: string
+          enum:
+            - view
+            - manage
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - patientId
+        - caregiverId
+        - permission
+        - createdAt
+      additionalProperties: false
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - ok
+            - degraded
+        checks:
+          type: object
+          properties:
+            db:
+              type: string
+              enum:
+                - ok
+                - error
+            redis:
+              type: string
+              enum:
+                - ok
+                - error
+          required:
+            - db
+            - redis
+          additionalProperties: false
+      required:
+        - status
+        - checks
+      additionalProperties: false
+    BadRequest:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
+      additionalProperties: false
+      description: Validation error — missing or malformed field
+    Unauthorized:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
+      additionalProperties: false
+      description: Missing or invalid authentication token
+    Forbidden:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
+      additionalProperties: false
+      description: Authenticated but not authorised
+    NotFound:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
+      additionalProperties: false
+      description: Resource not found or not owned by the authenticated user
+    Conflict:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+        - code
+        - message
+      additionalProperties: false
+      description: Resource already exists or invalid state transition
+paths:
+  /health:
+    get:
+      summary: Health check
+      tags:
+        - System
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /auth/register:
+    post:
+      summary: Register a new user
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName:
+                  type: string
+                  minLength: 2
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                phone:
+                  type: string
+                timezone:
+                  type: string
+                locale:
+                  type: string
+              required:
+                - fullName
+                - email
+                - password
+              additionalProperties: false
+      responses:
+        "201":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokensResponse"
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "409":
+          description: Resource already exists or invalid state transition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conflict"
+  /auth/login:
+    post:
+      summary: Login with email and password
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 1
+              required:
+                - email
+                - password
+              additionalProperties: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokensResponse"
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+  /auth/refresh:
+    post:
+      summary: Refresh access token
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refreshToken:
+                  type: string
+                  minLength: 1
+              required:
+                - refreshToken
+              additionalProperties: false
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthTokensResponse"
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+  /auth/logout:
+    post:
+      summary: Logout and invalidate refresh token
+      tags:
+        - Auth
+      security:
+        - bearerAuth: []
+      responses:
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+  /me/:
+    get:
+      summary: Get authenticated user profile
+      tags:
+        - Me
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+    patch:
+      summary: Update authenticated user profile
+      tags:
+        - Me
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fullName:
+                  type: string
+                  minLength: 2
+                phone:
+                  type: string
+                timezone:
+                  type: string
+                  minLength: 1
+                locale:
+                  type: string
+                  minLength: 2
+              additionalProperties: false
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+  /me/devices/:
+    post:
+      summary: Register a push notification device
+      tags:
+        - Me
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                platform:
+                  type: string
+                  enum:
+                    - ios
+                    - android
+                pushToken:
+                  type: string
+                  minLength: 1
+              required:
+                - platform
+                - pushToken
+              additionalProperties: false
+      security:
+        - bearerAuth: []
+      responses:
+        "201":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDevice"
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+    get:
+      summary: List push notification devices
+      tags:
+        - Me
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserDevice"
+                required:
+                  - items
+                additionalProperties: false
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+  /me/devices/{deviceId}:
+    delete:
+      summary: Remove a push notification device
+      tags:
+        - Me
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          in: path
+          name: deviceId
+          required: true
+      security:
+        - bearerAuth: []
+      responses:
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+        "404":
+          description: Resource not found or not owned by the authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFound"
+  /reminders/:
+    post:
+      summary: Create a reminder
+      tags:
+        - Reminders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                description:
+                  type: string
+                dueDate:
+                  type: string
+                  format: date-time
+              required:
+                - title
+                - dueDate
+              additionalProperties: false
+      responses:
+        "200":
+          description: Default Response
+    get:
+      summary: List all reminders
+      tags:
+        - Reminders
+      responses:
+        "200":
+          description: Default Response
+  /reminders/{id}:
+    put:
+      tags:
+        - Reminders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  minLength: 1
+                title:
+                  type: string
+                  minLength: 1
+                description:
+                  type: string
+                dueDate:
+                  type: string
+                  format: date-time
+                completed:
+                  type: boolean
+              additionalProperties: false
+      parameters:
+        - schema:
+            type: string
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+  /medications/:
+    post:
+      summary: Create medication
+      tags:
+        - Medications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                description:
+                  type: string
+                dosage:
+                  type: string
+                  minLength: 1
+                categoryId:
+                  type: string
+                schedule:
+                  type: object
+                  properties:
+                    type:
+                      type: string
+                      enum:
+                        - ONCE
+                        - DAILY
+                        - WEEKLY
+                        - INTERVAL
+                    times:
+                      type: array
+                      items:
+                        type: string
+                        pattern: ^([01]\d|2[0-3]):([0-5]\d)$
+                    intervalHours:
+                      type: integer
+                      exclusiveMinimum: true
+                      minimum: 0
+                    daysOfWeek:
+                      type: array
+                      items:
+                        type: integer
+                        minimum: 0
+                        maximum: 6
+                    startDate:
+                      allOf:
+                        - anyOf:
+                            - type: string
+                            - type: string
+                              format: date-time
+                        - type: string
+                          format: date-time
+                    endDate:
+                      allOf:
+                        - anyOf:
+                            - type: string
+                            - type: string
+                              format: date-time
+                        - type: string
+                          format: date-time
+                  required:
+                    - type
+                    - times
+                    - startDate
+                  additionalProperties: false
+              required:
+                - name
+                - dosage
+                - schedule
+              additionalProperties: false
+      responses:
+        "200":
+          description: Default Response
+    get:
+      summary: List medications
+      tags:
+        - Medications
+      responses:
+        "200":
+          description: Default Response
+  /medications/{id}:
+    put:
+      summary: Update medication
+      tags:
+        - Medications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  anyOf:
+                    - type: string
+                      format: uuid
+                    - type: string
+                name:
+                  type: string
+                  minLength: 1
+                description:
+                  type: string
+                dosage:
+                  type: string
+                  minLength: 1
+                frequency:
+                  type: string
+                  enum:
+                    - once
+                    - daily
+                    - twice_daily
+                    - every_other_day
+                    - weekly
+                    - custom
+                startDate:
+                  type: string
+                  format: date-time
+                endDate:
+                  type: string
+                  format: date-time
+                nextDoseAt:
+                  type: string
+                  format: date-time
+                categoryId:
+                  type: string
+                active:
+                  type: boolean
+              required:
+                - id
+              additionalProperties: false
+      parameters:
+        - schema:
+            type: string
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+    delete:
+      summary: Delete medication
+      tags:
+        - Medications
+      parameters:
+        - schema:
+            type: string
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+  /categories/:
+    post:
+      summary: Create category
+      tags:
+        - Categories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                color:
+                  type: string
+              required:
+                - name
+              additionalProperties: false
+      responses:
+        "200":
+          description: Default Response
+    get:
+      summary: List categories
+      tags:
+        - Categories
+      responses:
+        "200":
+          description: Default Response
+  /categories/{id}:
+    put:
+      summary: Update category
+      tags:
+        - Categories
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  anyOf:
+                    - type: string
+                      format: uuid
+                    - type: string
+                name:
+                  type: string
+                  minLength: 1
+                color:
+                  type: string
+              required:
+                - id
+              additionalProperties: false
+      parameters:
+        - schema:
+            type: string
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+    delete:
+      summary: Delete category
+      tags:
+        - Categories
+      parameters:
+        - schema:
+            type: string
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+  /medications/doses/{id}/take:
+    patch:
+      tags:
+        - Adherence
+      parameters:
+        - schema:
+            type: string
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+  /medications/doses/{id}/skip:
+    patch:
+      tags:
+        - Adherence
+      parameters:
+        - schema:
+            type: string
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+  /medications/{id}/doses:
+    get:
+      tags:
+        - Adherence
+      parameters:
+        - schema:
+            type: string
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+  /medications/{id}/doses/ad-hoc:
+    post:
+      summary: Register an ad-hoc (extra) dose
+      tags:
+        - Adherence
+      parameters:
+        - schema:
+            type: string
+          in: path
+          name: id
+          required: true
+      responses:
+        "200":
+          description: Default Response
+  /dose-events/:
+    get:
+      summary: List dose events with filters and pagination
+      tags:
+        - Dose Events
+      parameters:
+        - schema:
+            type: string
+            format: date-time
+          in: query
+          name: from
+          required: true
+        - schema:
+            type: string
+            format: date-time
+          in: query
+          name: to
+          required: true
+        - schema:
+            type: string
+            enum:
+              - PENDING
+              - NOTIFIED
+              - TAKEN
+              - SKIPPED
+              - MISSED
+              - SNOOZED
+          in: query
+          name: status
+          required: false
+        - schema:
+            type: string
+            format: uuid
+          in: query
+          name: prescription_id
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            default: 1
+          in: query
+          name: page
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 20
+          in: query
+          name: per_page
+          required: false
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DoseEvent"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+                required:
+                  - items
+                  - pagination
+                additionalProperties: false
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+  /dose-events/{id}:
+    get:
+      summary: Get a single dose event by ID
+      tags:
+        - Dose Events
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          in: path
+          name: id
+          required: true
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoseEvent"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+        "404":
+          description: Resource not found or not owned by the authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFound"
+  /dose-events/batch:
+    post:
+      summary: Batch mark dose events as taken or skipped
+      tags:
+        - Dose Events
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                events:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      action:
+                        type: string
+                        enum:
+                          - took
+                          - skipped
+                    required:
+                      - id
+                      - action
+                    additionalProperties: false
+                  minItems: 1
+              required:
+                - events
+              additionalProperties: false
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchResponse"
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+  /dose-events/{id}/snooze:
+    post:
+      summary: Snooze a dose event
+      tags:
+        - Dose Events
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                minutes:
+                  type: integer
+                  minimum: 5
+                  maximum: 120
+              required:
+                - minutes
+              additionalProperties: false
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          in: path
+          name: id
+          required: true
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoseEvent"
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+        "404":
+          description: Resource not found or not owned by the authenticated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFound"
+        "409":
+          description: Resource already exists or invalid state transition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conflict"
+  /adherence/summary:
+    get:
+      summary: Get adherence summary for a period
+      tags:
+        - Adherence
+      parameters:
+        - schema:
+            type: string
+            format: date-time
+          in: query
+          name: from
+          required: true
+        - schema:
+            type: string
+            format: date-time
+          in: query
+          name: to
+          required: true
+        - schema:
+            type: string
+            format: uuid
+          in: query
+          name: prescription_id
+          required: false
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdherenceSummary"
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+  /adherence/history:
+    get:
+      summary: Get paginated adherence history
+      tags:
+        - Adherence
+      parameters:
+        - schema:
+            type: string
+            format: date-time
+          in: query
+          name: from
+          required: true
+        - schema:
+            type: string
+            format: date-time
+          in: query
+          name: to
+          required: true
+        - schema:
+            type: string
+            format: uuid
+          in: query
+          name: prescription_id
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            default: 1
+          in: query
+          name: page
+          required: false
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          in: query
+          name: per_page
+          required: false
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Default Response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdherenceLog"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+                required:
+                  - items
+                  - pagination
+                additionalProperties: false
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+  /adherence/export:
+    get:
+      summary: Export adherence report as CSV or PDF
+      tags:
+        - Adherence
+      parameters:
+        - schema:
+            type: string
+            format: date-time
+          in: query
+          name: from
+          required: true
+        - schema:
+            type: string
+            format: date-time
+          in: query
+          name: to
+          required: true
+        - schema:
+            type: string
+            enum:
+              - csv
+              - pdf
+          in: query
+          name: format
+          required: true
+        - schema:
+            type: string
+            format: uuid
+          in: query
+          name: prescription_id
+          required: false
+      security:
+        - bearerAuth: []
+      responses:
+        "400":
+          description: Validation error — missing or malformed field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BadRequest"
+        "401":
+          description: Missing or invalid authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Unauthorized"
+servers:
+  - url: http://localhost:3333
+    description: Desenvolvimento local
+tags:
+  - name: Auth
+    description: Autenticação e gerenciamento de sessão
+  - name: Me
+    description: Perfil e configurações do usuário
+  - name: Prescriptions
+    description: Prescrições e schedules
+  - name: DoseEvents
+    description: Eventos individuais de dose
+  - name: Adherence
+    description: Registro de adesão e relatórios
+  - name: Caregivers
+    description: Gerenciamento de cuidadores
+  - name: Webhooks
+    description: Webhooks para provedores externos
+  - name: System
+    description: Endpoints de sistema e health check
